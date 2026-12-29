@@ -40,16 +40,46 @@ class DataDirFallbackTests(unittest.TestCase):
             self.assertFalse(explicit.exists(), "resolve_data_dir не должен сам создавать явный путь")
 
     def test_readonly_exe_folder_falls_back_to_local_appdata(self):
+        # Важно: все пути сравниваем в каноническом виде (.resolve()), т.к. на CI/Windows %TEMP%
+        # может содержать короткие имена 8.3 (C:\Users\RUNNER~1\...), а resolve_data_dir вызывает .resolve().
         with tempfile.TemporaryDirectory() as tmp:
-            fake_exe_dir = Path(tmp) / "ProgramFiles"
-            local_app = Path(tmp) / "LocalAppData"
+            fake_exe_dir = (Path(tmp) / "ProgramFiles").resolve()
+            local_app = (Path(tmp) / "LocalAppData").resolve()
             real_is_writable = is_dir_writable
+
+            def fake_is_writable(p):
+                return False if Path(p).resolve() == fake_exe_dir else real_is_writable(p)
+
             with patch("spotify_guard.__main__.default_data_dir", return_value=fake_exe_dir), patch(
-                "spotify_guard.__main__.is_dir_writable",
-                side_effect=lambda p: False if Path(p) == fake_exe_dir else real_is_writable(p),
+                "spotify_guard.__main__.is_dir_writable", side_effect=fake_is_writable
             ), patch.dict(os.environ, {"LOCALAPPDATA": str(local_app)}):
                 got = resolve_data_dir(None, allow_writes=True)
                 self.assertEqual(got, (local_app / "SpotifyGuard").resolve())
+                self.assertTrue(got.is_dir())
+
+    def test_falls_back_to_temp_when_local_appdata_unavailable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_exe_dir = (Path(tmp) / "ProgramFiles").resolve()
+            temp_dir = (Path(tmp) / "TempDir").resolve()
+            temp_dir.mkdir()
+            local_appdata_sg = (temp_dir / "LocalApp" / "SpotifyGuard").resolve()
+            temp_sg = (temp_dir / "SpotifyGuard").resolve()
+            real_is_writable = is_dir_writable
+
+            def fake_is_writable(p):
+                rp = Path(p).resolve()
+                # Недоступны папка exe и LOCALAPPDATA\SpotifyGuard, но доступна %TEMP%\SpotifyGuard.
+                if rp == fake_exe_dir or rp == local_appdata_sg:
+                    return False
+                return real_is_writable(p)
+
+            with patch("spotify_guard.__main__.default_data_dir", return_value=fake_exe_dir), patch(
+                "spotify_guard.__main__.is_dir_writable", side_effect=fake_is_writable
+            ), patch.dict(os.environ, {"LOCALAPPDATA": str(temp_dir / "LocalApp")}, clear=False), patch(
+                "spotify_guard.__main__.tempfile.gettempdir", return_value=str(temp_dir)
+            ):
+                got = resolve_data_dir(None, allow_writes=True)
+                self.assertEqual(got, (temp_dir / "SpotifyGuard").resolve())
                 self.assertTrue(got.is_dir())
 
     def test_readonly_modes_do_not_relocate_or_touch_disk(self):
