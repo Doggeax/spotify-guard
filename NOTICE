@@ -1,0 +1,53 @@
+SpotifyGuard
+Copyright 2026 SpotifyGuard contributors
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+=====================================================================
+ATTRIBUTION TO ORIGINAL PROJECT / АТРИБУЦИЯ ПЕРВОИСТОЧНИКА
+=====================================================================
+
+Original project: zapret-spotify-ipfinder (check_spotify.bat)
+Original author:  mreclick
+Repository:       https://github.com/mreclick/zapret-spotify-ipfinder
+Copyright:        Copyright 2026 mreclick
+Upstream license: Apache License, Version 2.0
+
+SpotifyGuard is an independent, non-affiliated continuation and expansion of ideas
+from mreclick's project — a desktop tray application with a background watchdog
+instead of a manually-run batch script.
+
+Derived from check_spotify.bat (mreclick/zapret-spotify-ipfinder):
+- the list of 17 checked Spotify domains, URL paths and expected HTTP status codes;
+- public GitHub hosts-list sources and the ips.txt / results.txt file concepts;
+- two-stage checking (open.spotify.com filter first, then full domain checks) and
+  the ranking rule (more working domains first, then lower TCP connect time);
+- checking via `curl.exe --resolve` with TLS certificate verification enabled.
+
+Changes and additions made in SpotifyGuard:
+- rewritten from a batch script into a modular Python application with a tray GUI;
+- parallel multi-IP and single-process multi-domain probing (one curl --parallel
+  process per IP) with explicit ssl_verify_result validation;
+- background watchdog with light checks, failure thresholds, internet-availability
+  guard, cooldowns, and non-intrusive UAC policy;
+- managed hosts block (# SPOTIFY-GUARD START / # SPOTIFY-GUARD END) preserving all
+  non-Spotify lines, encodings, CRLF and the read-only attribute;
+- byte-exact rotating backups plus a one-time immutable clean reference backup;
+- elevated UAC helper for hosts writes and optional Task Scheduler autostart
+  (ONLOGON, /RL HIGHEST) so autostart runs without repeated UAC prompts.
+
+Upstream author's explicit requests (from mreclick/zapret-spotify-ipfinder README),
+which SpotifyGuard preserves and passes on to all users and redistributors:
+1. NO COMMERCIAL SELLING: the author prohibits selling this software, its code,
+   or services based on it. SpotifyGuard relays and respects this request:
+   please do not sell this project or services built on it.
+2. ATTRIBUTION IS REQUIRED: always credit the original author **mreclick** and
+   provide a link to https://github.com/mreclick/zapret-spotify-ipfinder.
+3. DO NOT CLAIM AS YOUR OWN: do not present the original work as solely your own.
+
+Thanks also to the maintainers of the public IP/host lists used as sources:
+- ImMALWARE/dns.malw.link
+- Internet-Helper/GeoHideDNS
+- StressOzz/Zapret-Manager
+
+Disclaimer: SpotifyGuard is not affiliated with, sponsored by, or endorsed by
+Spotify AB. Spotify is a trademark of Spotify AB.

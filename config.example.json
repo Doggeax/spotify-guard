@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "min_passed_domains": 9,
+  "parallel_workers": 16,
+  "connect_timeout_sec": 3,
+  "max_time_sec": 6,
+  "fetch_remote_lists": true,
+  "remote_lists_timeout_sec": 10,
+  "list_urls": [
+    "https://raw.githubusercontent.com/ImMALWARE/dns.malw.link/master/hosts",
+    "https://raw.githubusercontent.com/Internet-Helper/GeoHideDNS/main/hosts/hosts",
+    "https://raw.githubusercontent.com/Internet-Helper/GeoHideDNS/main/hosts/eu/hosts",
+    "https://raw.githubusercontent.com/Internet-Helper/GeoHideDNS/main/hosts/us/hosts",
+    "https://raw.githubusercontent.com/StressOzz/Zapret-Manager/main/files/GeoHide_hosts_EU",
+    "https://raw.githubusercontent.com/StressOzz/Zapret-Manager/main/files/GeoHide_hosts_RU",
+    "https://raw.githubusercontent.com/StressOzz/Zapret-Manager/main/files/GeoHide_hosts_US"
+  ],
+  "domains": [
+    {
+      "domain": "spotify.com",
+      "path": "/",
+      "expect": [
+        301,
+        302,
+        303,
+        307,
+        308
+      ]
+    },
+    {
+      "domain": "www.spotify.com",
+      "path": "/",
+      "expect": [
+        301,
+        302,
+        303,
+        307,
+        308
+      ]
+    },
+    {
+      "domain": "api.spotify.com",
+      "path": "/v1/me",
+      "expect": [
+        401
+      ]
+    },
+    {
+      "domain": "login5.spotify.com",
+      "path": "/",
+      "expect": [
+        404
+      ]
+    },
+    {
+      "domain": "encore.scdn.co",
+      "path": "/",
+      "expect": [
+        200,
+        403
+      ]
+    },
+    {
+      "domain": "gew1-spclient.spotify.com",
+      "path": "/metadata/4/track/3n3Ppam7vgaVa1iaRUc9Lp",
+      "expect": [
+        401
+      ]
+    },
+    {
+      "domain": "spclient.wg.spotify.com",
+      "path": "/metadata/4/track/3n3Ppam7vgaVa1iaRUc9Lp",
+      "expect": [
+        401
+      ]
+    },
+    {
+      "domain": "api-partner.spotify.com",
+      "path": "/pathfinder/v1/query",
+      "expect": [
+        401
+      ]
+    },
+    {
+      "domain": "aet.spotify.com",
+      "path": "/",
+      "expect": [
+        404
+      ]
+    },
+    {
+      "domain": "accounts.spotify.com",
+      "path": "/login",
+      "expect": [
+        200,
+        307
+      ]
+    },
+    {
+      "domain": "open.spotify.com",
+      "path": "/",
+      "expect": [
+        200
+      ]
+    },
+    {
+      "domain": "accounts.scdn.co",
+      "path": "/",
+      "expect": [
+        200,
+        403
+      ]
+    },
+    {
+      "domain": "gew1-dealer.spotify.com",
+      "path": "/",
+      "expect": [
+        401
+      ]
+    },
+    {
+      "domain": "www-growth.scdn.co",
+      "path": "/",
+      "expect": [
+        200,
+        403
+      ]
+    },
+    {
+      "domain": "scdn.co",
+      "path": "/",
+      "expect": [
+        200,
+        403
+      ]
+    },
+    {
+      "domain": "www.scdn.co",
+      "path": "/",
+      "expect": [
+        200,
+        403
+      ]
+    },
+    {
+      "domain": "i.scdn.co",
+      "path": "/image/ab67616d00001e02ff9ca10b55ce82ae553c8228",
+      "expect": [
+        200
+      ]
+    }
+  ],
+  "hosts": {
+    "keep_backups": 20,
+    "flush_dns_on_change": true
+  },
+  "watchdog": {
+    "enabled": true,
+    "interval_sec": 60,
+    "fail_threshold": 3,
+    "retry_on_fail_sec": 15,
+    "offline_retry_sec": 30,
+    "cooldown_sec": 900,
+    "failed_scan_cooldown_sec": 600,
+    "auto_apply_hosts": true,
+    "auto_prompt_uac": false,
+    "auto_restart_spotify": false
+  },
+  "notifications": {
+    "enabled": true
+  }
+}

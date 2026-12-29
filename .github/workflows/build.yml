@@ -1,0 +1,144 @@
+name: Build SpotifyGuard
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run offline unit tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+
+      - name: Build SpotifyGuard.exe
+        run: python scripts/build_exe.py
+
+      - name: Smoke-test built executable (no network, no system hosts changes)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = (Resolve-Path ".\dist\SpotifyGuard.exe").Path
+          $tmp = New-Item -ItemType Directory -Force -Path (Join-Path $env:RUNNER_TEMP "sg-smoke")
+          $hostsCopy = Join-Path $tmp "hosts"
+          Copy-Item "C:\Windows\System32\drivers\etc\hosts" $hostsCopy
+          $beforeHash = (Get-FileHash $hostsCopy -Algorithm SHA256).Hash
+
+          # GUI-subsystem .exe нужно запускать через Start-Process -Wait, иначе PowerShell не ждёт выхода.
+          $p1 = Start-Process -FilePath $exe -ArgumentList "--version" -Wait -PassThru `
+            -RedirectStandardOutput (Join-Path $tmp "v.txt")
+          if ($p1.ExitCode -ne 0) { throw "--version failed with code $($p1.ExitCode)" }
+          $verOut = Get-Content (Join-Path $tmp "v.txt") -Raw -Encoding UTF8
+          if ($verOut -notmatch "SpotifyGuard") { throw "Unexpected --version output: $verOut" }
+
+          $p2 = Start-Process -FilePath $exe -ArgumentList @(
+            "--status", "--data-dir", (Join-Path $tmp "data"), "--hosts-path", $hostsCopy
+          ) -Wait -PassThru -RedirectStandardOutput (Join-Path $tmp "s.txt")
+          if ($p2.ExitCode -ne 0) { throw "--status failed with code $($p2.ExitCode)" }
+
+          $afterHash = (Get-FileHash $hostsCopy -Algorithm SHA256).Hash
+          if ($beforeHash -ne $afterHash) { throw "hosts copy was modified during read-only smoke test!" }
+
+      - name: Smoke-test tray icon from built exe (isolated hosts copy and data-dir)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = (Resolve-Path ".\dist\SpotifyGuard.exe").Path
+          $trayDir = Join-Path $env:RUNNER_TEMP ("sg-tray-smoke-" + [guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Force -Path $trayDir | Out-Null
+          $hostsCopy = Join-Path $trayDir "hosts"
+          $dataDir = Join-Path $trayDir "data"
+          Copy-Item "C:\Windows\System32\drivers\etc\hosts" $hostsCopy
+          $beforeHash = (Get-FileHash $hostsCopy -Algorithm SHA256).Hash
+
+          try {
+            $p = Start-Process -FilePath $exe -ArgumentList @(
+              "--data-dir", $dataDir, "--hosts-path", $hostsCopy
+            ) -PassThru
+
+            $logPath = Join-Path $dataDir "logs\spotify-guard.log"
+            $logText = ""
+            $deadline = (Get-Date).AddSeconds(35)
+            while ((Get-Date) -lt $deadline) {
+              if (Test-Path $logPath) {
+                $logText = Get-Content $logPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+                if ($logText -and $logText.Contains("Иконка в трее запущена")) { break }
+              }
+              Start-Sleep -Milliseconds 500
+            }
+            # Даём автосторожу выполнить первую проверку и обновить иконку/меню.
+            Start-Sleep -Seconds 8
+            if (Test-Path $logPath) {
+              $logText = Get-Content $logPath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+            }
+            Write-Host "Tray log:"
+            Write-Host $logText
+
+            if (-not $logText -or -not $logText.Contains("Иконка в трее запущена")) {
+              throw "Tray icon did not start within timeout"
+            }
+            foreach ($bad in @("Ошибка обновления иконки трея", "Критическая ошибка", "Traceback", "[ERROR]")) {
+              if ($logText.Contains($bad)) {
+                throw "Tray log contains error marker '$bad'"
+              }
+            }
+            $afterHash = (Get-FileHash $hostsCopy -Algorithm SHA256).Hash
+            if ($beforeHash -ne $afterHash) { throw "Tray smoke test modified hosts copy unexpectedly" }
+          }
+          finally {
+            # Завершаем только процессы этого тестового запуска (по уникальному пути в командной строке).
+            $procs = Get-CimInstance Win32_Process -Filter "Name = 'SpotifyGuard.exe'" |
+              Where-Object { $_.CommandLine -like "*$trayDir*" }
+            foreach ($proc in $procs) {
+              Stop-Process -Id $proc.ProcessId -Force -ErrorAction SilentlyContinue
+            }
+            Start-Sleep -Seconds 3
+            $alive = @(Get-CimInstance Win32_Process -Filter "Name = 'SpotifyGuard.exe'" |
+              Where-Object { $_.CommandLine -like "*$trayDir*" })
+            if ($alive.Count -ne 0) {
+              throw "Smoke-test tray processes did not exit: $($alive.ProcessId -join ', ')"
+            }
+            Remove-Item $trayDir -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpotifyGuard-exe
+          path: dist/SpotifyGuard.exe
+          retention-days: 14
+
+      - name: Attach exe to GitHub Release (on v* tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --generate-notes --title $tag
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          gh release upload $tag "dist/SpotifyGuard.exe" --clobber

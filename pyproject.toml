@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spotify-guard"
+version = "1.0.0"
+description = "Windows tray utility with background watchdog that finds working Spotify IPs and safely updates hosts."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "SpotifyGuard contributors" }]
+dependencies = [
+    "pystray>=0.19.5,<1.0",
+    "Pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pyinstaller>=6.0,<7.0",
+]
+
+[project.scripts]
+spotify-guard = "spotify_guard.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/Doggeax/spotify-guard"
+Issues = "https://github.com/Doggeax/spotify-guard/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

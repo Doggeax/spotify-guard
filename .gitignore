@@ -1,0 +1,33 @@
+# Локальное переносимое окружение и сборка
+.tools/
+.venv/
+venv/
+env/
+build/
+dist/
+*.spec
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Личные данные и рабочие файлы пользователя (НИКОГДА не коммитим их в публичный репозиторий!)
+config.json
+ips.txt
+results.txt
+results.json
+backups/
+logs/
+runtime/
+elevate_*.json
+pending_*.json
+*.log
+
+# Системное
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vs/
+.vscode/
+.idea/
