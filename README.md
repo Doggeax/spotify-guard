@@ -478,7 +478,7 @@ spotify-guard/
 │   ├── spotify_proc.py           # Поиск пути и мягкий перезапуск Spotify.exe
 │   ├── tray.py                   # Иконка в трее, неблокирующее меню, уведомления Windows
 │   └── watchdog.py               # Фоновый автосторож (Event-driven, без CPU в простое)
-├── tests/                        # 79 офлайновых юнит-тестов (unittest, без сети/UAC/schtasks)
+├── tests/                        # 81 офлайновый юнит-тест (unittest, без сети/UAC/schtasks)
 ├── SpotifyGuard.py               # Лаунчер для запуска из исходников
 ├── config.example.json           # Пример конфигурации (= DEFAULT_CONFIG)
 ├── pyproject.toml

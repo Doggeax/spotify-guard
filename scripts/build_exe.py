@@ -9,11 +9,23 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _ensure_utf8_stdio() -> None:
+    """Гарантирует печать русских сообщений при любой системной локали (включая cp1252 на EN Windows)."""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
 
 
 def make_version_file(version: str, build_dir: Path) -> Path:
@@ -60,11 +72,18 @@ def make_version_file(version: str, build_dir: Path) -> Path:
 
 
 def main() -> int:
+    _ensure_utf8_stdio()
     sys.path.insert(0, str(ROOT / "src"))
     from spotify_guard import __version__
 
     # 1. Свежая иконка
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_icon.py")], check=True, cwd=str(ROOT))
+    child_env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "make_icon.py")],
+        check=True,
+        cwd=str(ROOT),
+        env=child_env,
+    )
 
     icon_path = ROOT / "assets" / "icon.ico"
     version_file = make_version_file(__version__, ROOT / "build")

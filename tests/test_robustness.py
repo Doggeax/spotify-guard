@@ -11,8 +11,11 @@
 
 from __future__ import annotations
 
+import importlib.util
+import io
 import json
 import os
+import sys
 import tempfile
 import time
 import unittest
@@ -288,6 +291,37 @@ class ElevatedCliMessageTests(unittest.TestCase):
             self.assertIn("Не удалось удалить Spotify из hosts", msg)
             self.assertFalse(captured["res"].exists(), "Временный result.json должен удаляться")
             self.assertFalse(service.manual_paused, "При неудачном удалении паузу не ставим")
+
+
+class ConsoleEncodingTests(unittest.TestCase):
+    def test_cli_cyrillic_output_survives_cp1252_stdout(self):
+        # Имитируем перенаправление вывода на Windows с системной локалью EN (cp1252):
+        # обычный print кириллицы падал бы с UnicodeEncodeError без _ensure_utf8_stdio().
+        raw = io.BytesIO()
+        cp1252_out = io.TextIOWrapper(raw, encoding="cp1252")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sys, "stdout", cp1252_out):
+            rc = main(["--pick", "999.999.999.999", "--dry-run", "--data-dir", tmp])
+            sys.stdout.flush()
+        text = raw.getvalue().decode("utf-8")
+        self.assertEqual(rc, 1)
+        self.assertIn("Некорректный IP", text)
+
+    def test_build_scripts_utf8_stdio_helper_exists_and_works(self):
+        root = Path(__file__).resolve().parents[1]
+        for rel in ("scripts/make_icon.py", "scripts/build_exe.py"):
+            script = root / rel
+            spec = importlib.util.spec_from_file_location("sg_script_under_test", script)
+            self.assertIsNotNone(spec)
+            self.assertIsNotNone(spec.loader)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            raw = io.BytesIO()
+            cp1252_out = io.TextIOWrapper(raw, encoding="cp1252")
+            with patch.object(sys, "stdout", cp1252_out):
+                mod._ensure_utf8_stdio()
+                print("Готово: проверка кодировки")
+                sys.stdout.flush()
+            self.assertIn("Готово: проверка кодировки", raw.getvalue().decode("utf-8"))
 
 
 if __name__ == "__main__":

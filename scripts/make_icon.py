@@ -15,7 +15,19 @@ sys.path.insert(0, str(ROOT / "src"))
 from spotify_guard.icons import draw_app_icon  # noqa: E402
 
 
+def _ensure_utf8_stdio() -> None:
+    """Чтобы русские сообщения не падали с UnicodeEncodeError на системах с локалью cp1252/cp1251."""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
 def main() -> int:
+    _ensure_utf8_stdio()
     out_dir = ROOT / "assets"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "icon.ico"
